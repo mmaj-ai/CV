@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wizualny Profil Kariery - Marcin Maj</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+        }
+        .chart-container {
+            position: relative;
+            height: 350px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+                max-height: 450px;
+            }
+        }
+        .timeline-item {
+            position: relative;
+            padding-bottom: 2.5rem;
+            padding-left: 2.5rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 4px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #0065FF;
+            border: 3px solid #E0F5FF;
+            z-index: 10;
+        }
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: 7px;
+            top: 20px;
+            width: 2px;
+            height: 100%;
+            background-color: #41AFFF;
+        }
+        .timeline-item:last-child::after {
+            display: none;
+        }
+        .flow-box {
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            text-align: center;
+            flex-grow: 1;
+            min-width: 180px;
+        }
+        .flow-arrow {
+            font-size: 2.5rem;
+            line-height: 1;
+            color: #41AFFF;
+            font-weight: 900;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-6 py-8">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-center text-[#004AAD]">Wizualny Profil Kariery</h1>
+            <h2 class="text-2xl md:text-3xl font-bold text-center text-[#0065FF] mt-2">Marcin Maj: Executive C-Level (CTO / COO)</h2>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-10">
+
+        <section id="kpis" class="mb-12">
+            <h3 class="text-3xl font-bold text-center text-gray-900 mb-8">Kluczowe Wskaźniki Kariery</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center transform transition duration-300 hover:scale-105">
+                    <div class="text-6xl font-extrabold text-[#004AAD]">20+</div>
+                    <div class="text-xl font-semibold text-gray-700 mt-2">Lat Doświadczenia</div>
+                    <p class="text-gray-600 mt-1">w strategicznym zarządzaniu i inżynierii.</p>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center transform transition duration-300 hover:scale-105">
+                    <div class="text-6xl font-extrabold text-[#004AAD]">&gt;120</div>
+                    <div class="text-xl font-semibold text-gray-700 mt-2">Mln EUR</div>
+                    <p class="text-gray-600 mt-1">Wartość zarządzanego portfela projektów.</p>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-lg p-6 text-center transform transition duration-300 hover:scale-105">
+                    <div class="text-6xl font-extrabold text-[#004AAD]">4+</div>
+                    <div class="text-xl font-semibold text-gray-700 mt-2">Globalne Projekty Greenfield</div>
+                    <p class="text-gray-600 mt-1">Oraz liczne projekty Brownfield (Dürr, Soudal, Bochem) na 3 kontynentach.</p>
+                </div>
+
+            </div>
+        </section>
+
+        <section id="competencies" class="mb-12">
+            <div class="bg-white rounded-xl shadow-lg p-6 md:p-8">
+                <h3 class="text-3xl font-bold text-center text-gray-900 mb-4">Mapa Kluczowych Kompetencji</h3>
+                <p class="text-lg text-gray-700 text-center max-w-3xl mx-auto mb-8">
+                    Profil kompetencyjny na poziomie C-Level wymaga zbalansowanej siły w czterech fundamentalnych obszarach. Poniższy wykres radarowy ilustruje wysoki poziom zaawansowania we wszystkich kluczowych filarach działalności operacyjnej i strategicznej.
+                </p>
+                <div class="chart-container">
+                    <canvas id="competencyRadar"></canvas>
+                </div>
+                <p class="text-center text-gray-600 mt-4">
+                    Wykres radarowy pokazuje równomiernie rozwinięte kompetencje w obszarach Strategii, Transformacji Cyfrowej, Zarządzania Inwestycjami oraz Optymalizacji Lean, co jest kluczowe dla efektywnego zarządzania całością operacji technicznych.
+                </p>
+            </div>
+        </section>
+
+        <section id="timeline" class="mb-12">
+            <h3 class="text-3xl font-bold text-center text-gray-900 mb-8">Trajektoria Kariery i Wzrost Odpowiedzialności</h3>
+            <p class="text-lg text-gray-700 text-center max-w-3xl mx-auto mb-10">
+                Ponad 20 lat doświadczenia to historia ewolucji od ról inżynierskich i managerskich do pozycji C-Level, charakteryzująca się proaktywnym przejmowaniem odpowiedzialności za coraz bardziej złożone strategicznie obszary.
+            </p>
+            <div class="bg-white rounded-xl shadow-lg p-6 md:p-10">
+                <div class="relative">
+                    <div class="timeline-item">
+                        <h4 class="text-xl font-bold text-[#004AAD]">Development Manager</h4>
+                        <p class="font-semibold text-gray-700">Soudal Services | 2018 – Obecnie</p>
+                        <p class="text-gray-600 mt-2">Lider strategicznej transformacji cyfrowej (Industry 4.0, FlexSim, Digital Twin) w globalnych strukturach Grupy. Zarządzanie projektami Greenfield (Polska, Rosja) i budżetami CAPEX/OPEX.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4 class="text-xl font-bold text-[#004AAD]">Dyrektor Techniczny</h4>
+                        <p class="font-semibold text-gray-700">Bochem (Grupa Soudal) | 2016 – 2018</p>
+                        <p class="text-gray-600 mt-2">Pełna odpowiedzialność za obszar techniczny, utrzymanie ruchu i projekty optymalizacyjne. Przygotowanie infrastruktury i procesów pod wdrożenie systemu SAP.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4 class="text-xl font-bold text-[#004AAD]">Główny Inżynier</h4>
+                        <p class="font-semibold text-gray-700">Soudal Manufacturing | 2007 – 2016</p>
+                        <p class="text-gray-600 mt-2">Implementacja i rozwój metodologii Lean (TPM, Kaizen, 5S) w działach utrzymania ruchu i produkcji. Poprawa kluczowych wskaźników efektywności.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4 class="text-xl font-bold text-[#004AAD]">Project Manager / Robot Programmer</h4>
+                        <p class="font-semibold text-gray-700">Dürr Poland | 2002 – 2007</p>
+                        <p class="text-gray-600 mt-2">Udział w kluczowych projektach <strong>Greenfield</strong> (Hyundai Montgomery USA, PSA Mulhouse Francja - 120 robotów), <strong>licznych projektach Brownfield</strong> (modernizacje) oraz uruchomieniach dla liderów Automotive (Porsche, Renault, VW, Chongquing Chiny) na 3 kontynentach.</p>
+                    </div>
+                    <div class="timeline-item">
+                        <h4 class="text-xl font-bold text-[#004AAD]">Wczesne Doświadczenie Zawodowe</h4>
+                        <p class="font-semibold text-gray-700">Role Techniczne i IT | 2000 – 2005</p>
+                        <p class="text-gray-600 mt-2">Budowanie fundamentów technicznych w rolach Administratora Sieci (Agora S.A.), Administratora Systemów (MPK Częstochowa) i Pracownika Naukowego.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+            
+            <section id="portfolio" class="w-full">
+                <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 h-full flex flex-col">
+                    <h3 class="text-3xl font-bold text-center text-gray-900 mb-4">Struktura Portfela Inwestycyjnego</h3>
+                    <p class="text-lg text-gray-700 text-center max-w-3xl mx-auto mb-8 flex-shrink-0">
+                        Zarządzanie portfelem o wartości ponad 120 mln EUR wymagało dywersyfikacji inwestycji. Poniższy wykres przedstawia reprezentatywny podział alokacji kapitału w kluczowych obszarach strategicznych.
+                    </p>
+                    <div class="chart-container flex-grow h-80 md:h-96">
+                        <canvas id="portfolioDonut"></canvas>
+                    </div>
+                    <p class="text-center text-gray-600 mt-4 flex-shrink-0">
+                        Wykres ilustruje koncentrację na projektach o wysokiej wartości dodanej, takich jak budowa nowych mocy (Greenfield) i modernizacje (Brownfield), ze strategicznym naciskiem na cyfryzację i automatyzację.
+                    </p>
+                </div>
+            </section>
+            
+            <section id="global-footprint" class="w-full">
+                <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 h-full flex flex-col">
+                    <h3 class="text-3xl font-bold text-center text-gray-900 mb-4">Globalny Zasięg Projektów</h3>
+                    <p class="text-lg text-gray-700 text-center max-w-3xl mx-auto mb-8 flex-shrink-0">
+                        Doświadczenie obejmuje prowadzenie i realizację złożonych projektów technologicznych w zróżnicowanych kulturowo i regulacyjnie środowiskach w Europie, Azji i Ameryce Północnej.
+                    </p>
+                    <div class="chart-container flex-grow h-80 md:h-96">
+                        <canvas id="globalBar"></canvas>
+                    </div>
+                    <p class="text-center text-gray-600 mt-4 flex-shrink-0">
+                        Wykres słupkowy prezentuje kluczowe rynki, na których prowadzone były projekty, co potwierdza umiejętność zarządzania globalnymi zespołami i transferu technologii.
+                    </p>
+                </div>
+            </section>
+        </div>
+
+        <section id="digital-flow" class="mb-12">
+            <div class="bg-white rounded-xl shadow-lg p-6 md:p-10">
+                <h3 class="text-3xl font-bold text-center text-gray-900 mb-4">Architektura Transformacji Cyfrowej (Industry 4.0)</h3>
+                <p class="text-lg text-gray-700 text-center max-w-3xl mx-auto mb-10">
+                    Wdrożenie strategii Industry 4.0 nie jest pojedynczym działaniem, lecz zintegrowanym procesem. Poniższy schemat ilustruje przepływ od symulacji procesów, przez integrację danych, po zaawansowane koncepcje, takie jak Digital Twin i Predictive Maintenance.
+                </p>
+                <div class="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-0 flex-wrap">
+                    
+                    <div class="flow-box">
+                        <span class="text-3xl">🖥️</span>
+                        <h4 class="text-xl font-bold text-[#004AAD] mt-2">Symulacje Procesów</h4>
+                        <p class="text-gray-600">(FlexSim)</p>
+                    </div>
+                    
+                    <div class="flow-arrow mx-4">▼</div>
+                    
+                    <div class="flow-box">
+                        <span class="text-3xl">⚙️</span>
+                        <h4 class="text-xl font-bold text-[#004AAD] mt-2">Integracja Systemów</h4>
+                        <p class="text-gray-600">(MES / SAP)</p>
+                    </div>
+
+                    <div class="flow-arrow mx-4 w-full md:w-auto text-center md:text-left">▼</div>
+                    
+                    <div class="flex flex-col md:flex-row gap-4 w-full md:w-auto">
+                        <div class="flow-box">
+                            <span class="text-3xl">🔮</span>
+                            <h4 class="text-xl font-bold text-[#004AAD] mt-2">Digital Twin</h4>
+                            <p class="text-gray-600">(Optymalizacja Layoutu)</p>
+                        </div>
+                        
+                        <div class="flow-box">
+                            <span class="text-3xl">📊</span>
+                            <h4 class="text-xl font-bold text-[#004AAD] mt-2">Predictive Maintenance</h4>
+                            <p class="text-gray-600">(IoT / Analiza Danych)</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-center text-gray-600 mt-8 max-w-3xl mx-auto">
+                    Ten ustrukturyzowany model pokazuje, jak symulacje (FlexSim) i zintegrowane dane (MES/SAP) stanowią fundament do budowy cyfrowego bliźniaka (Digital Twin) oraz wdrożenia strategii predykcyjnego utrzymania ruchu, maksymalizując OEE.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-[#004AAD] text-white mt-12 py-8">
+        <div class="container mx-auto px-6 text-center">
+            <p class="text-lg font-semibold">Marcin Maj</p>
+            <p class="text-gray-300">marcin.maj@outlook.com  |  +48 516 730 859</p>
+            <p class="text-sm text-gray-400 mt-4">Ta infografika została wygenerowana dynamicznie w celu wizualizacji kluczowych danych z profilu zawodowego.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const brilliantBlues = {
+                deep: '#004AAD',
+                bright: '#0065FF',
+                medium: '#41AFFF',
+                light: '#78D5FF',
+                pale: '#E0F5FF'
+            };
+
+            const chartColors = [
+                brilliantBlues.bright,
+                brilliantBlues.deep,
+                brilliantBlues.medium,
+                brilliantBlues.light,
+                brilliantBlues.pale
+            ];
+            
+            const tooltipCallback = {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    if (Array.isArray(label)) {
+                        return label.join(' ');
+                    } else {
+                        return label;
+                    }
+                }
+            };
+
+            if (document.getElementById('competencyRadar')) {
+                new Chart(document.getElementById('competencyRadar'), {
+                    type: 'radar',
+                    data: {
+                        labels: [
+                            ['Zarządzanie', 'Strategiczne'], 
+                            ['Transformacja', 'Cyfrowa'], 
+                            ['Zarządzanie', 'Inwestycjami'], 
+                            'Optymalizacja Lean'
+                        ],
+                        datasets: [{
+                            label: 'Poziom Kompetencji',
+                            data: [5, 5, 5, 5],
+                            backgroundColor: 'rgba(0, 101, 255, 0.2)',
+                            borderColor: brilliantBlues.bright,
+                            borderWidth: 2,
+                            pointBackgroundColor: brilliantBlues.bright,
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: brilliantBlues.bright
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        responsive: true,
+                        scales: {
+                            r: {
+                                angleLines: {
+                                    color: '#ddd'
+                                },
+                                grid: {
+                                    color: '#ddd'
+                                },
+                                pointLabels: {
+                                    font: {
+                                        size: 14,
+                                        weight: '600'
+                                    },
+                                    color: brilliantBlues.deep
+                                },
+                                ticks: {
+                                    display: false,
+                                    beginAtZero: true,
+                                    max: 5,
+                                    min: 0,
+                                    stepSize: 1
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: tooltipCallback
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (document.getElementById('portfolioDonut')) {
+                new Chart(document.getElementById('portfolioDonut'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: [
+                            ['Projekty', 'Greenfield'], 
+                            ['Modernizacje', 'Brownfield'], 
+                            'Automatyzacja', 
+                            ['Transformacja', 'Cyfrowa'], 
+                            ['Systemy', 'Środowiskowe']
+                        ],
+                        datasets: [{
+                            label: 'Udział w Portfelu',
+                            data: [35, 25, 20, 15, 5],
+                            backgroundColor: chartColors,
+                            borderColor: '#ffffff',
+                            borderWidth: 2,
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        responsive: true,
+                        cutout: '60%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    font: {
+                                        size: 12
+                                    },
+                                    color: '#333',
+                                    padding: 15,
+                                    usePointStyle: true
+                                }
+                            },
+                            tooltip: {
+                                callbacks: tooltipCallback
+                            }
+                        }
+                    }
+                });
+            }
+            
+            if (document.getElementById('globalBar')) {
+                new Chart(document.getElementById('globalBar'), {
+                    type: 'bar',
+                    data: {
+                        labels: ['Polska', 'Rosja', 'Chiny', 'Niemcy', 'Francja', 'USA'],
+                        datasets: [{
+                            label: 'Lokalizacje Projektów',
+                            data: [100, 90, 80, 70, 65, 60],
+                            backgroundColor: [
+                                brilliantBlues.bright,
+                                brilliantBlues.medium,
+                                brilliantBlues.light,
+                                brilliantBlues.bright,
+                                brilliantBlues.medium,
+                                brilliantBlues.light
+                            ],
+                            borderColor: brilliantBlues.deep,
+                            borderWidth: 0,
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        maintainAspectRatio: false,
+                        responsive: true,
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: {
+                                    display: false,
+                                    drawBorder: false
+                                },
+                                ticks: {
+                                    display: false
+                                }
+                            },
+                            y: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    font: {
+                                        size: 14,
+                                        weight: '600'
+                                    },
+                                    color: brilliantBlues.deep
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: tooltipCallback
+                            }
+                        }
+                    }
+                });
+            }
+
+        });
+    </script>
+</body>
+</html>
+
+
+

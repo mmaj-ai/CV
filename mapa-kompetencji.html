@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interaktywne CV - Marcin Maj (CTO/COO)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Source+Sans+Pro:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Minimalist Corporate (Warm Neutrals + Business Blue/Orange Accent) -->
+    <!-- Application Structure Plan: Zastosowano strukturę "Interaktywnego Dashboardu". Zamiast pasywnego CV, użytkownik (rekruter) może aktywnie eksplorować profil. Główną osią interakcji jest "Interaktywny Filtr Tematyczny". Wybranie jednego z 4 kluczowych filarów (np. Industry 4.0) dynamicznie podświetla (filtruje) *wszystkie* powiązane elementy na stronie – kluczowe kompetencje, konkretne osiągnięcia biznesowe oraz adekwatne role w historii kariery. Pozwala to natychmiast zweryfikować głębię i spójność doświadczenia kandydata w danym obszarze, co jest znacznie bardziej intuicyjne niż manualne skanowanie całego dokumentu. -->
+    <!-- Visualization & Content Choices: 1. Filtry Tematyczne (Przyciski HTML + JS): Cel: Organizacja/Nawigacja. Interakcja: Click. Uzasadnienie: Kluczowa interakcja SPA, pozwala na nawigację po *koncepcjach*, a nie sekcjach. 2. Macierz Kompetencji (Tabela HTML + JS): Cel: Organizacja/Porównanie. Interakcja: Podświetlenie przez filtr. Uzasadnienie: Lepsze niż lista, pokazuje synergie między obszarami. 3. Osiągnięcia (Karty HTML + JS): Cel: Informacja/Porównanie. Interakcja: Podświetlenie. Uzasadnienie: Modułowa struktura kart ułatwia filtrowanie. 4. Historia Kariery (Oś czasu HTML/CSS + JS): Cel: Zmiana/Organizacja. Interakcja: Podświetlenie. Uzasadnienie: Wizualizuje progresję i łączy ją z filtrami. 5. Wykres Przebiegu Kariery (Chart.js/Canvas): Cel: Zmiana/Informacja. Uzasadnienie: Wizualne podsumowanie "wspinania się" po szczeblach odpowiedzialności w jednej grupie kapitałowej. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Source Sans Pro', sans-serif;
+            scroll-behavior: smooth;
+        }
+        h1, h2, h3, h4, h5, h6, .font-display {
+            font-family: 'Montserrat', sans-serif;
+        }
+        .filter-btn {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .filter-btn.active {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+        }
+        .timeline-dot {
+            position: absolute;
+            left: -31px; 
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #0d6efd;
+            border: 2px solid #fff;
+            z-index: 10;
+        }
+        html.dark .timeline-dot {
+            border-color: #1f2937; /* Dopasowanie do tła dark:bg-gray-800 */
+        }
+        .flow-diagram-arrow {
+            font-size: 2rem;
+            color: #0d6efd;
+        }
+
+        /* --- START: POPRAWIONE STYLE FILTROWANIA (Wersja z 1.11.2025) --- */
+        .filterable-item {
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        tr.filterable-item td {
+            transition: background-color 0.4s ease, border-left-color 0.4s ease, border-left-width 0.4s ease, font-weight 0.4s ease, color 0.4s ease;
+            border-left: 4px solid transparent; 
+        }
+        div.filterable-item > div {
+             transition: box-shadow 0.4s ease, border-left-color 0.4s ease, border-left-width 0.4s ease, background-color 0.4s ease;
+             border-left: 4px solid transparent; 
+        }
+        .filtered-out {
+            opacity: 0.5; /* ZŁAGODZONE: Było 0.3 */
+            transform: scale(0.98);
+        }
+        div.filterable-item.filtered-in {
+            transform: scale(1.01);
+        }
+        
+        /* Styl podświetlenia dla DIV (jasny motyw) */
+        div.filterable-item.filtered-in > div { 
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border-left-color: #fd7e14; 
+            background-color: #f9fafb; /* WZMOCNIONE: Dodano tło */
+        }
+        /* Styl podświetlenia dla TR (jasny motyw) */
+        tr.filterable-item.filtered-in td {
+            background-color: #fffbeb; 
+            font-weight: 600; /* WZMOCNIONE: Pogrubiona czcionka */
+        }
+        tr.filterable-item.filtered-in td:first-child {
+            border-left-color: #fd7e14;
+        }
+
+        /* Styl podświetlenia dla DIV (CIEMNY motyw) */
+        html.dark div.filterable-item.filtered-in > div { 
+            box-shadow: 0 4px 12px rgba(253, 126, 20, 0.1);
+            border-left-color: #fd7e14; 
+            background-color: #374151; /* WZMOCNIONE: Zmieniono tło (było #312e2a) */
+        }
+        /* Styl podświetlenia dla TR (CIEMNY motyw) */
+        html.dark tr.filterable-item.filtered-in td {
+            background-color: #312e2a; 
+            font-weight: 600; /* WZMOCNIONE: Pogrubiona czcionka */
+            color: #f9fafb; /* WZMOCNIONE: Jaśniejszy tekst */
+        }
+        html.dark tr.filterable-item.filtered-in td:first-child {
+            border-left-color: #fd7e14;
+        }
+        /* --- KONIEC: POPRAWIONE STYLE FILTROWANIA --- */
+
+        /* --- START: NOWE style kolorów filtra dla tabeli --- */
+        
+        /* --- Strategia (Niebieski) --- */
+        tr.filterable-item.highlight-strategia td {
+            color: #2563eb; /* text-blue-600 */
+        }
+        html.dark tr.filterable-item.highlight-strategia td {
+            color: #60a5fa; /* dark:text-blue-400 */
+        }
+
+        /* --- Industry 4.0 (Zielony) --- */
+        tr.filterable-item.highlight-industry40 td {
+            color: #16a34a; /* text-green-600 */
+        }
+        html.dark tr.filterable-item.highlight-industry40 td {
+            color: #4ade80; /* dark:text-green-400 */
+        }
+
+        /* --- Inwestycje (Fioletowy) --- */
+        tr.filterable-item.highlight-inwestycje td {
+            color: #9333ea; /* text-purple-600 */
+        }
+        html.dark tr.filterable-item.highlight-inwestycje td {
+            color: #a78bfa; /* dark:text-purple-400 */
+        }
+
+        /* --- Lean (Pomarańczowy) --- */
+        tr.filterable-item.highlight-lean td {
+            color: #f97316; /* text-orange-500 */
+        }
+        html.dark tr.filterable-item.highlight-lean td {
+            color: #f97316; /* text-orange-500 (wystarczająco jasny) */
+        }
+        /* --- KONIEC: NOWE style kolorów filtra dla tabeli --- */
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-100 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+
+    <!-- Nagłówek -->
+    <header class="bg-white shadow-md sticky top-0 z-50 dark:bg-gray-800 dark:border-b dark:border-gray-700">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800 dark:text-white">Marcin Maj</h1>
+                <p class="text-sm text-blue-700 font-semibold dark:text-blue-400">C-Level Technology & Operations Executive</p>
+            </div>
+            <div class="hidden md:flex space-x-4">
+                <a href="#summary" class="text-gray-600 hover:text-blue-700 dark:text-gray-300 dark:hover:text-blue-400">Podsumowanie</a>
+                <a href="#filters" class="text-gray-600 hover:text-blue-700 dark:text-gray-300 dark:hover:text-blue-400">Filtr Tematyczny</a>
+                <a href="#competencies" class="text-gray-600 hover:text-blue-700 dark:text-gray-300 dark:hover:text-blue-400">Kompetencje</a>
+                <a href="#achievements" class="text-gray-600 hover:text-blue-700 dark:text-gray-300 dark:hover:text-blue-400">Osiągnięcia</a>
+                <a href="#experience" class="text-gray-600 hover:text-blue-700 dark:text-gray-300 dark:hover:text-blue-400">Doświadczenie</a>
+                <a href="#education" class="text-gray-600 hover:text-blue-700 dark:text-gray-300 dark:hover:text-blue-400">Edukacja</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Główna treść -->
+    <main class="container mx-auto px-6 py-10">
+
+        <!-- Sekcja: Podsumowanie (Executive Summary) -->
+        <section id="summary" class="mb-12">
+            <div class="bg-white p-8 rounded-lg shadow-lg dark:bg-gray-800">
+                <div class="flex flex-col md:flex-row justify-between items-start">
+                    <div class="mb-4 md:mb-0">
+                        <h2 class="text-3xl font-bold text-gray-800 dark:text-white mb-2">Marcin Maj</h2>
+                        <p class="text-xl font-semibold text-blue-700 dark:text-blue-400 mb-4">Lider Transformacji Cyfrowej (Industry 4.0) i Inwestycji Przemysłowych</p>
+                    </div>
+                    <div class="text-left md:text-right text-sm text-gray-600 dark:text-gray-400 flex-shrink-0">
+                        <p>ul. Nowa 14, 26-670 Pionki</p>
+                        <p>+48 516 730 859</p>
+                        <p>marcin.maj@outlook.com</p>
+                    </div>
+                </div>
+                <hr class="my-6 dark:border-gray-700">
+                <p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed">
+                    Doświadczony C-Level Executive (CTO / COO) z ponad 20-letnią praktyką w strategicznym zarządzaniu operacjami, inżynierią i transformacją cyfrową. Posiada unikalne doświadczenie łączenia długoterminowej wizji z wewnętrzną motywacją (self-driven) do ciągłej transformacji.
+                </p>
+                <p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
+                    Potwierdzeniem jest jego wieloletnia, dynamiczna kariera w Grupie Soudal, where proaktywnie przechodził przez kolejne szczeble odpowiedzialności – od ról inżynierskich po pozycję kluczowego Lidera Transformacji Cyfrowej. W ramach Grupy osobiście inicjował i prowadził strategiczne zmiany, w tym projekty Greenfield (budowa 2 fabryk) oraz wdrożenia strategii Industry 4.0, w tym zaawansowanych symulacji procesów (FlexSim) stanowiących fundament dla rozwoju koncepcji Digital Twin.
+                </p>
+                <p class="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mt-4">
+                    Zarządzał strategicznym strumieniem technologicznym w portfelu projektów o wartości ponad 120 mln EUR, prowadząc z sukcesem globalne zespoły w Europie, Azji i USA.
+                </p>
+            </div>
+        </section>
+
+        <!-- Sekcja: Interaktywny Filtr Tematyczny -->
+        <section id="filters" class="mb-12">
+            <div class="bg-white p-6 rounded-lg shadow-md dark:bg-gray-800">
+                <h3 class="text-2xl font-semibold text-center text-gray-800 dark:text-white mb-5">Interaktywny Filtr Tematyczny</h3>
+                <p class="text-center text-gray-600 dark:text-gray-400 mb-6">Kliknij na jeden z filarów, aby podświetlić powiązane kompetencje, osiągnięcia i role zawodowe poniżej.</p>
+                <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                    <button class="filter-btn active col-span-1 md:col-span-1 bg-gray-200 text-gray-800 p-4 rounded-lg font-semibold hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600" data-tag="all">
+                        Pokaż Wszystko
+                    </button>
+                    <button class="filter-btn col-span-1 md:col-span-1 bg-blue-600 text-white p-4 rounded-lg font-semibold hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800" data-tag="strategia">
+                        Strategia i Zarządzanie
+                    </button>
+                    <button class="filter-btn col-span-1 md:col-span-1 bg-green-600 text-white p-4 rounded-lg font-semibold hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-800" data-tag="industry40">
+                        Industry 4.0 / Digital
+                    </button>
+                    <button class="filter-btn col-span-1 md:col-span-1 bg-purple-600 text-white p-4 rounded-lg font-semibold hover:bg-purple-700 dark:bg-purple-700 dark:hover:bg-purple-800" data-tag="inwestycje">
+                        Inwestycje / Inżynieria
+                    </button>
+                    <button class="filter-btn col-span-1 md:col-span-1 bg-orange-500 text-white p-4 rounded-lg font-semibold hover:bg-orange-600 dark:bg-orange-600 dark:hover:bg-orange-700" data-tag="lean">
+                        Lean & Optymalizacja
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sekcja: Kompetencje i Wykres -->
+        <section id="competencies" class="mb-12 grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Kolumna 1 i 2: Macierz Kompetencji -->
+            <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-md dark:bg-gray-800">
+                <h3 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Szczegółowa Macierz Kompetencji</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b-2 border-gray-300 dark:border-gray-700">
+                                <th class="p-3 text-left text-sm font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Zarządzanie Strategiczne</th>
+                                <th class="p-3 text-left text-sm font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Transformacja Cyfrowa</th>
+                                <th class="p-3 text-left text-sm font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Inwestycje i Projekty</th>
+                                <th class="p-3 text-left text-sm font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wider">Optymalizacja i Lean</th>
+                            </tr>
+                        </thead>
+                        <tbody class="dark:text-gray-300">
+                            <!-- Zaktualizowane data-tags na podstawie treści CV -->
+                            <tr class="border-b border-gray-200 dark:border-gray-700 filterable-item" data-tags="strategia industry40 inwestycje lean">
+                                <td class="p-3 align-top">Budowanie strategii technologicznej</td>
+                                <td class="p-3 align-top">Strategia Industry 4.0 (Podwaliny Digital Twin)</td>
+                                <td class="p-3 align-top">Projekty Greenfield (budowa 2 fabryk)</td>
+                                <td class="p-3 align-top">Certyfikowany Trener Kaizen</td>
+                            </tr>
+                            <tr class="border-b border-gray-200 dark:border-gray-700 filterable-item" data-tags="strategia industry40 inwestycje lean">
+                                <td class="p-3 align-top">Zarządzanie operacyjne (CTO/COO)</td>
+                                <td class="p-3 align-top">Symulacje procesów (FlexSim)</td>
+                                <td class="p-3 align-top">Projekty Brownfield (modernizacje)</td>
+                                <td class="p-3 align-top">Lean Management (TPM, 5S, PDCA)</td>
+                            </tr>
+                            <tr class="border-b border-gray-200 dark:border-gray-700 filterable-item" data-tags="strategia industry40 inwestycje lean">
+                                <td class="p-3 align-top">Opracowywanie i realizacja budżetów CAPEX/OPEX</td>
+                                <td class="p-3 align-top">Predykcyjne Utrzymanie Ruchu</td>
+                                <td class="p-3 align-top">Strumień technologiczny w projektach >120 mln €</td>
+                                <td class="p-3 align-top">Analiza i optymalizacja OEE</td>
+                            </tr>
+                            <tr class="border-b border-gray-200 dark:border-gray-700 filterable-item" data-tags="strategia industry40 inwestycje lean">
+                                <td class="p-3 align-top">Zarządzanie zmianą i innowacjami</td>
+                                <td class="p-3 align-top">Wdrożenia systemów MES / SAP</td>
+                                <td class="p-3 align-top">Ochrona środowiska (Dopalacze, VOC)</td>
+                                <td class="p-3 align-top">Six Sigma</td>
+                            </tr>
+                            <tr class="border-b border-gray-200 dark:border-gray-700 filterable-item" data-tags="strategia industry40 inwestycje">
+                                <td class="p-3 align-top">Zarządzanie zespołami globalnymi</td>
+                                <td class="p-3 align-top">Automatyzacja i Robotyzacja</td>
+                                <td class="p-3 align-top">Transfer technologii (Chiny, Rosja)</td>
+                                <td class="p-3 align-top"></td>
+                            </tr>
+                            <tr class="border-b border-gray-200 dark:border-gray-700 filterable-item" data-tags="industry40">
+                                <td class="p-3 align-top"></td>
+                                <td class="p-3 align-top">Digitalizacja procesów produkcyjnych</td>
+                                <td class="p-3 align-top"></td>
+                                <td class="p-3 align-top"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Kolumna 3: Wykres Kariery -->
+            <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-md dark:bg-gray-800">
+                <h3 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6">Przebieg Kariery</h3>
+                <p class="text-gray-600 dark:text-gray-400 mb-4">Wizualizacja ilustruje dynamiczny rozwój i wzrost odpowiedzialności, w tym w ramach Grupy Soudal.</p>
+                <div class="chart-container" style="position: relative; height:350px; width:100%;">
+                    <canvas id="careerChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sekcja: Osiągnięcia -->
+        <section id="achievements" class="mb-12">
+            <h3 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6 mt-10">Wybrane Osiągnięcia Biznesowe</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Zaktualizowane data-tags na podstawie treści CV -->
+                <div class="filterable-item" data-tags="inwestycje strategia">
+                    <div class="bg-white p-6 rounded-lg shadow h-full dark:bg-gray-800">
+                        <h4 class="text-xl font-bold text-purple-700 dark:text-purple-400">Strategiczne Zarządzanie Inwestycjami Technologicznymi (&gt;120 mln €)</h4>
+                        <p class="text-gray-700 dark:text-gray-300 mt-2">Kierowanie obszarem inżynierii i technologii w kluczowych projektach inwestycyjnych Grupy Soudal. Pełna odpowiedzialność za strumień technologiczny w projektach Greenfield, Brownfield, automatyzacji, transferu linii produkcyjnych oraz wdrażania systemów ochrony środowiska.</p>
+                    </div>
+                </div>
+                <div class="filterable-item" data-tags="inwestycje">
+                    <div class="bg-white p-6 rounded-lg shadow h-full dark:bg-gray-800">
+                        <h4 class="text-xl font-bold text-purple-700 dark:text-purple-400">Prowadzenie Projektów Greenfield</h4>
+                        <p class="text-gray-700 dark:text-gray-300 mt-2">Kompleksowe zarządzanie technologicznym aspektem budowy dwóch fabryk piany poliuretanowej od podstaw w Polsce i Rosji. Odpowiedzialność za transfer know-how oraz opracowanie i wdrożenie innowacyjnego, autorskiego systemu dystrybucji gazu skroplonego.</p>
+                    </div>
+                </div>
+                <div class="filterable-item" data-tags="industry40 strategia">
+                    <div class="bg-white p-6 rounded-lg shadow h-full dark:bg-gray-800">
+                        <h4 class="text-xl font-bold text-green-700 dark:text-green-400">Wdrożenie Strategii Digitalizacji (Industry 4.0)</h4>
+                        <p class="text-gray-700 dark:text-gray-300 mt-2">Implementacja zaawansowanych symulacji procesów (FlexSim) jako strategicznego fundamentu dla rozwoju koncepcji Digital Twin, co umożliwiło optymalizację layoutów produkcyjnych i walidację opłacalności inwestycji.</p>
+                    </div>
+                </div>
+                <div class="filterable-item" data-tags="industry40 lean">
+                    <div class="bg-white p-6 rounded-lg shadow h-full dark:bg-gray-800">
+                        <h4 class="text-xl font-bold text-green-700 dark:text-green-400">Implementacja Strategii Predictive Maintenance</h4>
+                        <p class="text-gray-700 dark:text-gray-300 mt-2">Stworzenie od podstaw strategii predykcyjnego utrzymania ruchu dla kluczowych aktywów produkcyjnych. Wdrożenie systemów IoT (czujniki wibracyjne, monitoring temperatury) i analityki danych, co przełożyło się na znaczącą redukcję nieplanowanych przestojów oraz optymalizację kosztów konserwacji.</p>
+                    </div>
+                </div>
+                <div class="filterable-item" data-tags="inwestycje lean">
+                    <div class="bg-white p-6 rounded-lg shadow h-full dark:bg-gray-800">
+                        <h4 class="text-xl font-bold text-purple-700 dark:text-purple-400">Optymalizacja Ekologiczna i Zgodność z Przepisami</h4>
+                        <p class="text-gray-700 dark:text-gray-300 mt-2">Zaprojektowanie i wdrożenie krytycznych systemów ochrony środowiska, w tym katalitycznych dopalaczy węglowodorów oraz autorskiego systemu rejestracji emisji VOC, zapewniając pełną zgodność z regulacjami i optymalizując emisje.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sekcja: Doświadczenie Zawodowe (Oś Czasu) -->
+        <section id="experience" class="mb-12">
+            <h3 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6 mt-10">Historia Doświadczenia Zawodowego</h3>
+            <div class="relative border-l-4 border-gray-300 dark:border-gray-600 ml-3">
+                <!-- Zaktualizowane data-tags na podstawie treści CV -->
+                <div class="filterable-item" data-tags="industry40 strategia">
+                    <div class="mb-8 pl-8 relative">
+                        <div class="timeline-dot"></div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">09.2018 – Obecnie</p>
+                        <h4 class="text-xl font-bold text-gray-800 dark:text-white">Development Manager | Soudal Services (Soudal N.V)</h4>
+                        <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 mt-2 space-y-1">
+                            <li>Prowadzenie strategicznej transformacji cyfrowej w europejskich i azjatyckich zakładach Grupy.</li>
+                            <li>Kierowanie wdrożeniem technologii Industry 4.0, w tym zaawansowanych symulacji procesów (FlexSim) budujących podwaliny pod systemy Digital Twin w celu analizy wydajności i podniesienia wskaźnika OEE.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="filterable-item" data-tags="inwestycje lean industry40 strategia">
+                    <div class="mb-8 pl-8 relative">
+                        <div class="timeline-dot"></div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">05.2007 – Obecnie</p>
+                        <h4 class="text-xl font-bold text-gray-800 dark:text-white">Główny Inżynier | Soudal Manufacturing (Soudal N.V)</h4>
+                        <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 mt-2 space-y-1">
+                            <li>Pełne zarządzanie technologicznym aspektem kluczowych projektów Greenfield (budowa fabryk piany poliuretanowej w Polsce oraz Rosji), w tym nadzór nad implementacją i transferem technologii.</li>
+                            <li>Opracowywanie strategicznych budżetów CAPEX/OPEX dla obszaru utrzymania ruchu i inżynierii oraz pełna odpowiedzialność za ich realizację i raportowanie wyników do Zarządu.</li>
+                            <li>Definiowanie i implementacja strategii Predictive Maintenance (utrzymanie ruchu oparte na danych z czujników wibracyjnych i metodach predykcyjnych).</li>
+                            <li>Implementacja i rozwój metodologii Lean (TPM, Kaizen, 5S, PDCA) w działach utrzymania ruchu i produkcji, co skutkowało poprawą wskaźników efektywności.</li>
+                            <li>Kierowanie kluczowymi projektami modernizacji i automatyzacji zakładów w Polsce, Chinach i Rosji.</li>
+                        </ul>
+                    </div>
+                </div>
+                 <div class="filterable-item" data-tags="lean inwestycje strategia">
+                    <div class="mb-8 pl-8 relative">
+                        <div class="timeline-dot"></div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">05.2016 – 08.2018</p>
+                        <h4 class="text-xl font-bold text-gray-800 dark:text-white">Dyrektor Techniczny | Bochem (Grupa Soudal)</h4>
+                        <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 mt-2 space-y-1">
+                            <li>Pełna odpowiedzialność za obszar techniczny, utrzymanie ruchu oraz zarządzanie projektami optymalizacyjnymi zgodnie ze standardami korporacyjnymi Grupy Soudal.</li>
+                            <li>Przygotowanie infrastruktury technicznej i procesów utrzymania ruchu do wdrożenia systemu SAP.</li>
+                            <li>Prowadzenie projektów inwestycyjcyjnych dotyczących nowych technologii produkcji klejów (miksery planetarne, magazyn rozpuszczalników).</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="filterable-item" data-tags="inwestycje industry40">
+                    <div class="mb-8 pl-8 relative">
+                        <div class="timeline-dot"></div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">07.2002 – 05.2007</p>
+                        <h4 class="text-xl font-bold text-gray-800 dark:text-white">Project Manager | Dürr</h4>
+                        <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 mt-2 space-y-1">
+                            <li>Realizacja kluczowych projektów modernizacyjnych dla liderów branży Automotive (Porsche, Renault, PSA, Hyundai, VW) w Europie, Azji i Ameryce Północnej.</li>
+                            <li>Wdrażanie oprogramowania dla robotów przemysłowych na liniach produkcyjnych (w tym udział w projekcie dla PSA Mulhouse obejmującym 120 robotów malujących).</li>
+                        </ul>
+                    </div>
+                </div>
+                <!-- Dodana sekcja Wczesne Doświadczenie -->
+                <div class="filterable-item" data-tags=""> <!-- Puste tagi, by nie filtrowało -->
+                    <div class="mb-8 pl-8 relative">
+                        <div class="timeline-dot bg-gray-400"></div>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">2000-2005</p>
+                        <h4 class="text-xl font-bold text-gray-800 dark:text-white">Wczesne Doświadczenie Zawodowe</h4>
+                        <p class="text-gray-700 dark:text-gray-300 mt-2">
+                            Role obejmujące: Pracownik naukowy, Administrator sieci i baz danych (Agora S.A.), Administrator systemów (MPK Częstochowa), Właściciel firmy OpenGate.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sekcja: Edukacja i Certyfikaty -->
+        <section id="education" class="mb-12">
+            <h3 class="text-3xl font-semibold text-gray-800 dark:text-white mb-6 mt-10">Wykształcenie i Certyfikaty</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Edukacja -->
+                <div class="bg-white p-6 rounded-lg shadow-md dark:bg-gray-800">
+                    <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">Wykształcenie</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="font-bold text-gray-700 dark:text-gray-200">Politechnika Warszawska, Instytut Organizacji Systemów Produkcyjnych</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Studia podyplomowe: Akademia Kaizen</p>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-700 dark:text-gray-200">Politechnika Częstochowska, Wydział Informatyki i Inżynierii Mechanicznej</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Kierunek: Inżynieria Mechaniczna i Informatyka</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Certyfikaty -->
+                <div class="bg-white p-6 rounded-lg shadow-md dark:bg-gray-800">
+                    <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">Kluczowe Certyfikaty</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="font-bold text-gray-700 dark:text-gray-200">Certyfikat "Umiejętności Jutra"</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Google & Szkoła Główna Handlowa (SGH)</p>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-700 dark:text-gray-200">Międzynarodowy Certyfikat Trenera KAIZEN</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">KAIZEN Institute Consulting Group</p>
+                        </div>
+                         <div>
+                            <p class="font-bold text-gray-700 dark:text-gray-200">Certyfikat FlexSim</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400">Symulacje procesów produkcyjnych</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Sekcja Języki i Inne -->
+        <section id="other" class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md dark:bg-gray-800">
+                    <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">Języki Obce</h3>
+                    <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                        <li>Angielski: Komunikatywny</li>
+                        <li>Rosyjski: Komunikatywny (w czytaniu i mówieniu)</li>
+<li>Niemiecki: Podstawowy</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md dark:bg-gray-800">
+                    <h3 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">Dodatkowe Informacje</h3>
+                     <ul class="list-disc list-inside text-gray-700 dark:text-gray-300 space-y-1">
+                        <li>Gotowość do relokacji</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Stopka -->
+    <footer class="bg-gray-900 text-white mt-12 py-6">
+        <div class="container mx-auto px-6 text-center">
+            <p class="text-sm dark:text-gray-300">Wyrażam zgodę na przetwarzanie moich danych osobowych dla potrzeb niezbędnych do realizacji procesu rekrutacji.</p>
+            <p class="text-xs mt-2 text-gray-400">Interaktywne CV wygenerowane na podstawie danych kandydata.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            // --- Logika Wykresu Kariery (KOD POPRAWIONY) ---
+            try {
+                const isDarkMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const gridColor = isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+                const labelColor = isDarkMode ? '#e5e7eb' : '#374151'; // Poprawiona definicja zmiennej
+
+                const ctx = document.getElementById('careerChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Project Manager (Dürr)', 'Gł. Inżynier (Soudal)', 'Dyr. Techniczny (Bochem)', 'Development Mgr (Soudal)'],
+                        datasets: [{
+                            label: 'Poziom Odpowiedzialności',
+                            data: [1, 2, 3, 4],
+                            fill: true,
+                            backgroundColor: 'rgba(13, 110, 253, 0.2)',
+                            borderColor: 'rgba(13, 110, 253, 1)',
+                            tension: 0.1,
+                            pointBackgroundColor: 'rgba(13, 110, 253, 1)',
+                            pointRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: gridColor
+                                },
+                                ticks: {
+                                    color: labelColor, // Poprawione użycie zmiennej
+                                    callback: function(value, index, values) {
+                                        const labels = ['Start', 'Inżynier', 'Dyrektor', 'Lider Grupy'];
+                                        return labels[value] || '';
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    color: gridColor
+                                },
+                                ticks: {
+                                    color: labelColor, // Poprawione użycie zmiennej
+                                    maxRotation: 20,
+                                    minRotation: 0,
+                                    autoSkip: false,
+                                    callback: function(value, index, values) {
+                                        const label = this.getLabelForValue(value);
+                                        if (typeof label === 'string' && label.includes('(')) {
+                                            const parts = label.split('(');
+                                            return [parts[0].trim(), '(' + parts[1]];
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    title: function(tooltipItems) {
+                                        const item = tooltipItems[0];
+                                        let label = item.chart.data.labels[item.dataIndex];
+                                        if (Array.isArray(label)) {
+                                          return label.join(' ');
+                                        } else {
+                                          return label;
+                                        }
+loca
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error("Błąd podczas inicjalizacji wykresu:", e);
+                const chartContainer = document.getElementById('careerChart');
+                if(chartContainer && chartContainer.parentElement) {
+                    chartContainer.parentElement.innerHTML = '<div class="flex items-center justify-center h-full bg-gray-50 dark:bg-gray-700 text-red-500">Nie można załadować wykresu.</div>';
+                }
+            }
+
+            // --- Logika Filtrowania (KOD POPRAWIONY O KOLORY) ---
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const itemsToFilter = document.querySelectorAll('.filterable-item');
+            const colorClasses = ['highlight-strategia', 'highlight-industry40', 'highlight-inwestycje', 'highlight-lean'];
+
+            function updateFilters(activeTag) {
+                itemsToFilter.forEach(item => {
+                    // Zawsze czyść stare klasy kolorów na początku
+                    item.classList.remove(...colorClasses);
+
+                    if (activeTag === 'all') {
+                        item.classList.remove('filtered-in', 'filtered-out');
+                        return;
+                    }
+                    
+                    const tags = item.dataset.tags ? item.dataset.tags.split(' ') : [];
+                    
+                    if (tags.includes(activeTag)) {
+                        item.classList.add('filtered-in');
+                        item.classList.remove('filtered-out');
+                        // Dodaj nową klasę koloru (CSS zadba, by dotyczyło to tylko tabeli)
+                        item.classList.add('highlight-' + activeTag);
+                    } else {
+                        item.classList.add('filtered-out');
+                        item.classList.remove('filtered-in');
+                    }
+                });
+            }
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    const activeTag = this.dataset.tag;
+                    updateFilters(activeTag);
+                });
+            });
+
+            // Inicjalizacja
+            updateFilters('all');
+            
+        });
+    </script>
+
+</body>
+</html>
+
